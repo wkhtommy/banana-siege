@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banana Siege</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- In-game HUD -->
+  <div id="hud" class="hidden">
+    <div id="wave-info">
+      <div id="wave-title">GET READY</div>
+      <div id="wave-sub"></div>
+    </div>
+    <div id="counters">
+      <div class="counter bananas">
+        <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+          <path d="M4 7c1 7 8 12 16 9" fill="none" stroke="#7a5a00" stroke-width="6" stroke-linecap="round"/>
+          <path d="M4 7c1 7 8 12 16 9" fill="none" stroke="#ffd83d" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="4" cy="6.5" r="1.8" fill="#5b3a1e"/>
+        </svg>
+        <span id="banana-count">0</span>
+      </div>
+      <div class="counter kills"><span class="small">KILLS</span> <span id="kill-count">0</span></div>
+    </div>
+    <div id="weapon-panel">
+      <div id="weapon-slots"></div>
+      <div id="weapon-name">SLINGSHOT</div>
+      <div id="ammo"><b id="ammo-cur">8</b><span id="ammo-max"> / 8</span></div>
+      <div id="reload-bar" class="hidden"><div id="reload-fill"></div></div>
+    </div>
+    <div id="boss-bar" class="hidden">
+      <div id="boss-name"></div>
+      <div class="boss-track"><div id="boss-fill"></div></div>
+    </div>
+    <div id="build-hint" class="hidden"></div>
+    <div id="toast"></div>
+    <div class="bar health" id="health-bar">
+      <div class="fill" id="health-fill"></div>
+      <span class="label" id="health-label">100 / 100</span>
+    </div>
+    <div class="bar" id="stamina-bar">
+      <div class="fill" id="stamina-fill"></div>
+      <span class="label">STAMINA</span>
+    </div>
+    <div id="hint">WASD move &middot; Shift sprint &middot; Hold left click to shoot &middot; R reload &middot; 1&ndash;4 / wheel switch weapon &middot; B shop between waves &middot; F place barricade &middot; Esc pause</div>
+  </div>
+
+  <div id="hurt-flash"></div>
+  <div id="death-fade"></div>
+
+  <!-- Big announcement in the middle of the screen -->
+  <div id="banner" class="hidden">
+    <div id="banner-title"></div>
+    <div id="banner-sub"></div>
+  </div>
+  <div id="debug" class="hidden"></div>
+
+  <!-- Main menu -->
+  <div id="menu" class="overlay">
+    <div class="panel">
+      <h1 class="title">Banana<span>Siege</span></h1>
+      <p class="tagline">The monkeys are coming. How long can you hold out?</p>
+      <button id="btn-play" class="btn primary">Play</button>
+      <button id="btn-howto" class="btn">How to Play</button>
+      <div id="howto" class="howto hidden">
+        <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move &nbsp; <kbd>Shift</kbd> sprint</p>
+        <p>Aim with the mouse, hold <kbd>Left Click</kbd> to fire</p>
+        <p><kbd>1</kbd>&ndash;<kbd>4</kbd> or mouse wheel switch weapon &nbsp; <kbd>R</kbd> reload</p>
+        <p><kbd>B</kbd> shop between waves &nbsp; <kbd>F</kbd> place a barricade</p>
+        <p><kbd>Enter</kbd> start the next wave early &nbsp; <kbd>Esc</kbd> pause</p>
+        <p class="muted">Survive each wave, grab the bananas the monkeys drop, and spend them in the shop.</p>
+      </div>
+      <div id="best" class="best"></div>
+    </div>
+  </div>
+
+  <!-- Pause menu -->
+  <div id="pause" class="overlay hidden">
+    <div class="panel">
+      <h2>Paused</h2>
+      <button id="btn-resume" class="btn primary">Resume</button>
+      <button id="btn-restart" class="btn">Restart</button>
+      <button id="btn-quit" class="btn">Main Menu</button>
+      <label class="volume">
+        <span>Volume</span>
+        <input type="range" id="volume" min="0" max="100" value="70">
+        <b id="volume-value">70%</b>
+      </label>
+    </div>
+  </div>
+
+  <!-- Shop (between waves) -->
+  <div id="shop" class="overlay hidden">
+    <div class="shop-panel">
+      <header class="shop-head">
+        <div>
+          <h2>Jungle Shop</h2>
+          <div id="shop-timer" class="muted"></div>
+        </div>
+        <div class="counter bananas">
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+            <path d="M4 7c1 7 8 12 16 9" fill="none" stroke="#7a5a00" stroke-width="6" stroke-linecap="round"/>
+            <path d="M4 7c1 7 8 12 16 9" fill="none" stroke="#ffd83d" stroke-width="3.6" stroke-linecap="round"/>
+          </svg>
+          <span id="shop-bananas">0</span>
+        </div>
+      </header>
+      <div class="shop-body">
+        <section>
+          <h3>Weapons</h3>
+          <div id="shop-weapons" class="shop-weapons"></div>
+        </section>
+        <section>
+          <h3>Survivor</h3>
+          <div id="shop-player"></div>
+          <h3>Supplies</h3>
+          <div id="shop-supplies"></div>
+        </section>
+      </div>
+      <footer class="shop-foot">
+        <button id="shop-close" class="btn">Close <small>(B)</small></button>
+        <button id="shop-next" class="btn primary">Start next wave <small>(Enter)</small></button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Game over -->
+  <div id="gameover" class="overlay hidden">
+    <div class="panel">
+      <h2 class="danger">Overrun!</h2>
+      <div class="stats">
+        <div><span>Wave reached</span><b id="go-wave">1</b></div>
+        <div><span>Monkeys defeated</span><b id="go-kills">0</b></div>
+        <div><span>Bananas collected</span><b id="go-bananas">0</b></div>
+        <div><span>Survived</span><b id="go-time">0:00</b></div>
+      </div>
+      <div id="go-best" class="best"></div>
+      <button id="btn-again" class="btn primary">Play Again <small>(Enter)</small></button>
+      <button id="btn-go-menu" class="btn">Main Menu</button>
+    </div>
+  </div>
+
+  <!-- Order matters: plain scripts so the game works from file:// -->
+  <script src="js/config.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/monkeys.js"></script>
+  <script src="js/waves.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/pickups.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/barricades.js"></script>
+  <script src="js/lighting.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

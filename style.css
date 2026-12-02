@@ -1,0 +1,632 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #10220f;
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  color: #f4f1e4;
+  user-select: none;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+  cursor: crosshair;
+}
+
+.hidden { display: none !important; }
+
+/* ---------- HUD ---------- */
+#hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.bar {
+  position: absolute;
+  left: 24px;
+  bottom: 24px;
+  width: 240px;
+  height: 18px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.bar .fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #f6c90e, #ffe27a);
+  transition: background 0.2s;
+}
+
+.bar.exhausted .fill { background: linear-gradient(90deg, #c0392b, #e8705f); }
+
+.bar.health {
+  bottom: 50px;
+  width: 300px;
+  height: 24px;
+}
+
+.bar.health .fill {
+  background: linear-gradient(90deg, #c0392b, #ef5b4b);
+  transition: width 0.15s;
+}
+
+.bar.health .label {
+  line-height: 20px;
+  font-size: 13px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+#wave-info {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+#wave-title {
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #f6c90e;
+}
+
+#wave-sub {
+  font-size: 16px;
+  color: #f4f1e4;
+}
+
+#hurt-flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(200, 0, 0, 0) 45%, rgba(200, 0, 0, 0.55));
+  opacity: 0;
+}
+
+#death-fade {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(40, 0, 0, 0.25), rgba(20, 0, 0, 0.85));
+  opacity: 0;
+}
+
+#game.playing { cursor: none; }
+
+/* ---------- Wave banner ---------- */
+#banner {
+  position: fixed;
+  top: 30%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  pointer-events: none;
+  animation: banner 2.6s ease-out forwards;
+}
+
+#banner-title {
+  font-size: clamp(44px, 9vw, 96px);
+  font-weight: bold;
+  letter-spacing: 4px;
+  color: #f6c90e;
+  text-shadow: 0 5px 0 #8a6a00, 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+#banner-sub {
+  margin-top: 4px;
+  font-size: clamp(16px, 2.2vw, 24px);
+  color: #f4f1e4;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+#banner.boss #banner-title {
+  color: #ef5b4b;
+  text-shadow: 0 5px 0 #6e1a12, 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+#banner.boss { animation: banner 3.2s ease-out forwards, shake 0.12s linear 0.3s 6; }
+
+#banner.clear #banner-title {
+  color: #8fd16a;
+  text-shadow: 0 5px 0 #2f5d1c, 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+@keyframes banner {
+  0%   { opacity: 0; transform: scale(1.6); }
+  12%  { opacity: 1; transform: scale(1); }
+  75%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(0.95) translateY(-20px); }
+}
+
+@keyframes shake {
+  25% { margin-left: -6px; }
+  75% { margin-left: 6px; }
+}
+
+/* ---------- Pause volume ---------- */
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 15px;
+  color: #cfd8c4;
+}
+
+.volume input { flex: 1; accent-color: #f6c90e; }
+.volume b { width: 42px; text-align: right; color: #f4f1e4; }
+
+.btn small { font-size: 13px; opacity: 0.6; }
+
+/* ---------- Weapon slots, build hint, toast ---------- */
+#weapon-slots {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.wslot {
+  width: 22px;
+  height: 22px;
+  font: bold 12px/18px Consolas, monospace;
+  text-align: center;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-radius: 5px;
+  color: #cfd8c4;
+}
+
+.wslot.locked { opacity: 0.3; }
+.wslot.active { border-color: #f6c90e; background: #f6c90e; color: #2b2100; }
+
+#boss-bar {
+  position: absolute;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 70vw);
+  text-align: center;
+}
+
+#boss-name {
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #ef5b4b;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.9);
+}
+
+.boss-track {
+  height: 14px;
+  margin-top: 3px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 2px solid #6e1a12;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+#boss-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #a51f14, #ef5b4b);
+  transition: width 0.12s;
+}
+
+#build-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  background: rgba(60, 40, 10, 0.85);
+  border: 2px solid #c9a86b;
+  border-radius: 20px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 140px;
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  background: rgba(0, 0, 0, 0.7);
+  border-radius: 20px;
+  font-size: 15px;
+  opacity: 0;
+  transition: opacity 0.3s;
+  white-space: nowrap;
+}
+
+#toast.show { opacity: 1; transition: none; }
+
+/* ---------- Shop ---------- */
+.shop-panel {
+  width: min(980px, 96vw);
+  max-height: 94vh;
+  display: flex;
+  flex-direction: column;
+  background: rgba(24, 40, 22, 0.96);
+  border: 3px solid #f6c90e;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.shop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.shop-head h2 { margin: 0; font-size: 30px; }
+.shop-head .counter { font-size: 26px; }
+
+.shop-body {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 18px;
+  padding: 10px 22px;
+  overflow-y: auto;
+}
+
+.shop-body h3 {
+  margin: 8px 0;
+  font-size: 13px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #8fd16a;
+}
+
+.shop-weapons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.card {
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+}
+
+.shop-weapons .card { margin-bottom: 0; }
+.card.locked { border-style: dashed; }
+
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.card-head .slot {
+  width: 20px;
+  height: 20px;
+  font: bold 12px/20px Consolas, monospace;
+  text-align: center;
+  color: #2b2100;
+  background: #f4f1e4;
+  border-radius: 4px;
+}
+
+.card-head .tag {
+  margin-left: auto;
+  padding: 1px 8px;
+  font-size: 11px;
+  font-weight: bold;
+  color: #2b2100;
+  background: #8fd16a;
+  border-radius: 10px;
+}
+
+.card-desc {
+  margin: 4px 0 2px;
+  font-size: 13px;
+  color: #b5c0aa;
+}
+
+.card-stats {
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #f6c90e;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 14px;
+}
+
+.row > span:first-child { flex: 1; }
+.row small { color: #b5c0aa; }
+
+.pips {
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #f6c90e;
+}
+
+.buy {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 70px;
+  justify-content: center;
+  padding: 4px 10px;
+  font: bold 14px "Trebuchet MS", sans-serif;
+  color: #2b2100;
+  background: #f6c90e;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.card.locked .buy { width: 100%; padding: 6px; }
+.buy:hover:not(:disabled) { background: #ffe27a; }
+.buy:disabled { cursor: default; background: #4a5a44; color: #9aa592; }
+.buy.maxed:disabled { background: #2f4a2b; color: #8fd16a; }
+.b-icon { width: 16px; height: 16px; }
+
+.shop-foot {
+  display: flex;
+  gap: 12px;
+  padding: 12px 22px 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.shop-foot .btn { margin: 0; }
+
+@media (max-width: 760px) {
+  .shop-body, .shop-weapons { grid-template-columns: 1fr; }
+}
+
+.danger { color: #ef5b4b; }
+
+.stats {
+  margin: 0 0 8px;
+  text-align: left;
+}
+
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 17px;
+}
+
+.stats b { color: #f6c90e; }
+
+.bar .label {
+  position: absolute;
+  inset: 0;
+  font-size: 11px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  line-height: 14px;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.7);
+}
+
+#counters {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+}
+
+.counter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 16px;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.counter.bananas { color: #ffd83d; }
+.counter.pop { animation: pop 0.2s ease-out; }
+
+@keyframes pop {
+  50% { transform: scale(1.18); }
+}
+.counter.kills { font-size: 16px; }
+.counter .small { font-size: 11px; letter-spacing: 2px; color: #cfd8c4; }
+
+#weapon-panel {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  min-width: 150px;
+  padding: 8px 14px;
+  text-align: right;
+  background: rgba(0, 0, 0, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  border-radius: 12px;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+}
+
+#weapon-name {
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  color: #cfd8c4;
+}
+
+#ammo b { font-size: 32px; }
+#ammo span { font-size: 18px; color: #cfd8c4; }
+#ammo.empty b { color: #ef5b4b; }
+
+#reload-bar {
+  height: 6px;
+  margin-top: 4px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+#reload-fill {
+  height: 100%;
+  width: 0;
+  background: #f6c90e;
+}
+
+#hint {
+  position: absolute;
+  left: 50%;
+  top: 124px;
+  transform: translateX(-50%);
+  max-width: 90vw;
+  text-align: center;
+  padding: 8px 16px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 20px;
+  font-size: 14px;
+  opacity: 1;
+  transition: opacity 1.5s;
+}
+
+#hint.fade { opacity: 0; }
+
+#debug {
+  position: fixed;
+  top: 10px;
+  left: 10px;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.6);
+  font: 12px/1.5 Consolas, monospace;
+  white-space: pre;
+  pointer-events: none;
+  border-radius: 4px;
+}
+
+/* ---------- Menus ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(10, 25, 10, 0.35), rgba(5, 12, 5, 0.8));
+}
+
+.panel {
+  width: min(420px, 90vw);
+  padding: 36px 32px 28px;
+  text-align: center;
+  background: rgba(24, 40, 22, 0.92);
+  border: 3px solid #f6c90e;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 54px;
+  line-height: 1;
+  color: #f6c90e;
+  text-shadow: 0 4px 0 #8a6a00, 0 8px 18px rgba(0, 0, 0, 0.5);
+  letter-spacing: 1px;
+}
+
+.title span {
+  display: block;
+  color: #8fd16a;
+  text-shadow: 0 4px 0 #2f5d1c, 0 8px 18px rgba(0, 0, 0, 0.5);
+}
+
+h2 {
+  margin: 0 0 20px;
+  font-size: 36px;
+  color: #f6c90e;
+}
+
+.tagline {
+  margin: 14px 0 24px;
+  color: #cfd8c4;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 12px;
+  font: bold 18px "Trebuchet MS", sans-serif;
+  color: #f4f1e4;
+  background: #2f4a2b;
+  border: 2px solid #5b7d50;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.08s, background 0.15s;
+}
+
+.btn:hover { background: #3c5e37; transform: translateY(-1px); }
+.btn:active { transform: translateY(1px); }
+
+.btn.primary {
+  color: #2b2100;
+  background: #f6c90e;
+  border-color: #ffe27a;
+  font-size: 22px;
+}
+
+.btn.primary:hover { background: #ffd83d; }
+
+.howto {
+  margin-top: 14px;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  border-radius: 12px;
+  font-size: 15px;
+  text-align: left;
+}
+
+.howto p { margin: 6px 0; }
+.muted { color: #b5c0aa; }
+
+kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 1px 6px;
+  margin: 0 1px;
+  font: bold 12px Consolas, monospace;
+  text-align: center;
+  color: #2b2100;
+  background: #f4f1e4;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #999;
+}
+
+.best {
+  margin-top: 16px;
+  font-size: 14px;
+  color: #b5c0aa;
+}
