@@ -6,10 +6,13 @@ brings a boss.
 
 Plain HTML, CSS and JavaScript. No install, no build step, no downloads, no internet needed.
 
-**▶ Play online:** `https://<your-username>.github.io/<repo-name>/` *(replace with your GitHub Pages link once it's on)*
+**▶ Play online:** https://wkhtommy.github.io/banana-siege/
+
+**Source code:** https://github.com/wkhtommy/banana-siege
 
 ## Run it on your computer
-Download or clone this repository, then double-click `index.html`. It opens in your browser and works offline.
+Download or clone [this repository](https://github.com/wkhtommy/banana-siege), then double-click `index.html`. It opens
+in your browser and works offline.
 
 ## Features
 - **Endless waves** that grow bigger, tougher and faster, with up to 600 monkeys on screen at once
@@ -76,7 +79,7 @@ You also get bonus bananas for clearing each wave.
 1. Upload `index.html`, `style.css` and the `js` folder to a GitHub repository. Keep the `js` folder as a folder.
 2. In the repository, go to **Settings → Pages**.
 3. Under **Build and deployment**, choose **Deploy from a branch**, pick **main** and **/ (root)**, then **Save**.
-4. After a minute or two the page shows your link, `https://<your-username>.github.io/<repo-name>/`.
+4. After a minute or two the page shows the game's link, for this repository https://wkhtommy.github.io/banana-siege/.
 
 ## Changing the game
 All the numbers are in `js/config.js`, including speeds, health, damage, prices, wave sizes and map density. Edit one,
